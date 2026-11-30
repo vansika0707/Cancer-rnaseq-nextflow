@@ -1,6 +1,7 @@
 # R environment for the statistics steps: tximport, DESeq2, enrichment, plots.
-# Base image: R 4.4.1 on Ubuntu, with a fixed R version so results stay reproducible.
-FROM rocker/r-ver:4.4.1
+# Base image: R 4.5.1 on Ubuntu, with a fixed R version so results stay reproducible.
+# (R 4.4.1 was too old: its frozen CRAN snapshot lacked "ggtangle", which enrichplot needs.)
+FROM rocker/r-ver:4.5.1
 
 # System libraries that the R packages need to compile.
 # "procps" provides the `ps` command, which Nextflow uses to track task usage.
