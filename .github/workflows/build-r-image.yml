@@ -1,0 +1,35 @@
+name: build-r-image
+
+# Build the R image on GitHub's servers and publish it to GitHub Container Registry (ghcr.io).
+# Runs when the Dockerfile changes, or when you start it manually from the Actions tab.
+on:
+  push:
+    paths:
+      - 'docker/r-deseq2/**'
+      - '.github/workflows/build-r-image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the image
+        uses: docker/build-push-action@v6
+        with:
+          context: docker/r-deseq2
+          push: true
+          tags: ghcr.io/vansika0707/cancer-rnaseq-r:0.1.0

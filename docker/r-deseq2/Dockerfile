@@ -1,0 +1,23 @@
+# R environment for the statistics steps: tximport, DESeq2, enrichment, plots.
+# Base image: R 4.4.1 on Ubuntu, with a fixed R version so results stay reproducible.
+FROM rocker/r-ver:4.4.1
+
+# System libraries that the R packages need to compile.
+# "procps" provides the `ps` command, which Nextflow uses to track task usage.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libcurl4-openssl-dev libssl-dev libxml2-dev \
+        libpng-dev libjpeg-dev libtiff-dev \
+        libfontconfig1-dev libfreetype6-dev libharfbuzz-dev libfribidi-dev \
+        libicu-dev zlib1g-dev libbz2-dev liblzma-dev \
+        procps \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN Rscript -e 'install.packages("BiocManager", repos = "https://cloud.r-project.org")'
+
+RUN Rscript -e 'BiocManager::install(c("DESeq2", "tximport", "clusterProfiler", "org.Hs.eg.db", "enrichplot"), ask = FALSE, update = FALSE)'
+
+# Plain CRAN packages for tables and plots
+RUN Rscript -e 'install.packages(c("ggplot2", "dplyr", "readr", "pheatmap"), repos = "https://cloud.r-project.org")'
+
+# Fail the build early if a key package did not install properly
+RUN Rscript -e 'library(DESeq2); library(tximport); library(clusterProfiler); library(org.Hs.eg.db); library(ggplot2)'
