@@ -9,12 +9,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libpng-dev libjpeg-dev libtiff-dev \
         libfontconfig1-dev libfreetype6-dev libharfbuzz-dev libfribidi-dev \
         libicu-dev zlib1g-dev libbz2-dev liblzma-dev \
+        libglpk-dev libgmp-dev libcairo2-dev \
         procps \
     && rm -rf /var/lib/apt/lists/*
 
 RUN Rscript -e 'install.packages("BiocManager", repos = "https://cloud.r-project.org")'
 
-RUN Rscript -e 'BiocManager::install(c("DESeq2", "tximport", "clusterProfiler", "org.Hs.eg.db", "enrichplot"), ask = FALSE, update = FALSE)'
+RUN Rscript -e 'pkgs <- c("DESeq2", "tximport", "clusterProfiler", "org.Hs.eg.db", "enrichplot"); BiocManager::install(pkgs, ask = FALSE, update = FALSE); missing <- setdiff(pkgs, rownames(installed.packages())); if (length(missing) > 0) stop("These packages failed to install: ", paste(missing, collapse = ", "))'
 
 # Plain CRAN packages for tables and plots
 RUN Rscript -e 'install.packages(c("ggplot2", "dplyr", "readr", "pheatmap"), repos = "https://cloud.r-project.org")'
