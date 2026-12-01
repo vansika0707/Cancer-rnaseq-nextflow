@@ -16,7 +16,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 RUN Rscript -e 'install.packages("BiocManager", repos = "https://cloud.r-project.org")'
 
-RUN Rscript -e 'pkgs <- c("DESeq2", "tximport", "clusterProfiler", "org.Hs.eg.db", "enrichplot"); BiocManager::install(pkgs, ask = FALSE, update = FALSE); missing <- setdiff(pkgs, rownames(installed.packages())); if (length(missing) > 0) stop("These packages failed to install: ", paste(missing, collapse = ", "))'
+# Use live CRAN here: the base image's frozen CRAN snapshot is older than the current
+# Bioconductor packages and lacks a new-enough "ggtangle". The built image itself is
+# the reproducible artifact, because it is tagged and does not change once published.
+RUN Rscript -e 'options(repos = c(CRAN = "https://cloud.r-project.org")); pkgs <- c("DESeq2", "tximport", "clusterProfiler", "org.Hs.eg.db", "enrichplot"); BiocManager::install(pkgs, ask = FALSE, update = FALSE); missing <- setdiff(pkgs, rownames(installed.packages())); if (length(missing) > 0) stop("These packages failed to install: ", paste(missing, collapse = ", "))'
 
 # Plain CRAN packages for tables and plots
 RUN Rscript -e 'install.packages(c("ggplot2", "dplyr", "readr", "pheatmap"), repos = "https://cloud.r-project.org")'
