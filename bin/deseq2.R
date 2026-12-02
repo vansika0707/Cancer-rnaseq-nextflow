@@ -17,7 +17,6 @@ coldata$patient   <- factor(coldata$patient)
 coldata$condition <- factor(coldata$condition, levels = c("normal", "tumor"))  # normal = reference
 
 dds <- DESeqDataSetFromTximport(txi, colData = coldata, design = ~ patient + condition)
-dds <- NULL
 
 stopifnot(!is.null(dds))
 
