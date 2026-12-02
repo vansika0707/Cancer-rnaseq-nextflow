@@ -5,6 +5,7 @@ include { SALMON_INDEX } from './modules/salmon_index.nf'
 include { SALMON_QUANT } from './modules/salmon_quant.nf'
 include { MULTIQC } from './modules/multiqc.nf'
 include { TXIMPORT } from './modules/tximport.nf'
+include { DESEQ2 } from './modules/deseq2.nf'
 
 workflow {
     // Read the sample sheet and make one item per sample: (sample_name, [fastq_1, fastq_2])
@@ -35,4 +36,6 @@ MULTIQC(multiqc_ch)
     file(params.samplesheet),
     file(params.tx2gene)
 )
+
+    DESEQ2(TXIMPORT.out.txi, TXIMPORT.out.coldata, TXIMPORT.out.gene_names)
 }
