@@ -26,7 +26,6 @@ tx2gene_full <- read.delim(tx2gene_file, header = FALSE,
 tx2gene <- tx2gene_full[, c("TXNAME", "GENEID")]
 
 txi <- tximport(files, type = "salmon", tx2gene = tx2gene)
-txi <- NULL
 
 stopifnot(!is.null(txi))
 
