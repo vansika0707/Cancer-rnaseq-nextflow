@@ -3,10 +3,8 @@ name: build-r-image
 # Build the R image on GitHub's servers and publish it to GitHub Container Registry (ghcr.io).
 # Runs when the Dockerfile changes, or when you start it manually from the Actions tab.
 on:
-  push:
-    paths:
-      - 'docker/r-deseq2/**'
-      - '.github/workflows/build-r-image.yml'
+  # Paused: the custom R image is shelved while we use ready-made BioContainers.
+  # To run it, use the "Run workflow" button on the Actions tab.
   workflow_dispatch:
 
 permissions:

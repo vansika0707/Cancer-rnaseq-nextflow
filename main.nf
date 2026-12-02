@@ -4,6 +4,7 @@ include { FASTQC } from './modules/fastqc.nf'
 include { SALMON_INDEX } from './modules/salmon_index.nf'
 include { SALMON_QUANT } from './modules/salmon_quant.nf'
 include { MULTIQC } from './modules/multiqc.nf'
+include { TXIMPORT } from './modules/tximport.nf'
 
 workflow {
     // Read the sample sheet and make one item per sample: (sample_name, [fastq_1, fastq_2])
@@ -28,4 +29,10 @@ workflow {
     .collect()
 
 MULTIQC(multiqc_ch)
+
+   TXIMPORT(
+    SALMON_QUANT.out.map { sample, dir -> dir }.collect(),
+    file(params.samplesheet),
+    file(params.tx2gene)
+)
 }
