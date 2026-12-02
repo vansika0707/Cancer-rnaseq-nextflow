@@ -14,17 +14,17 @@
 set -eu
 cd "$SLURM_SUBMIT_DIR"
 
-# The cluster's nextflow module stopped working (its OpenJDK/22 dependency was removed).
-# Workaround: the only Java module left is 27, which the stock launcher rejects, so we
-# use a private copy of the launcher with the allowed Java range widened.
-# Created once with:
-#   cp /shared/EL9/explorer/nextflow/25.04.6/bin/nextflow ~/tools/nextflow-j27
-#   sed -i 's/|24)"/|24|25|26|27)"/' ~/tools/nextflow-j27
+# The cluster's nextflow module stopped working (its OpenJDK/22 dependency was removed, and
+# the only Java module left, 27, is too new for Nextflow, which supports Java 17 to 24).
+# Workaround: use our own Java 21 (Eclipse Temurin), unpacked in ~/tools, with the
+# cluster's Nextflow program. Compute nodes have no internet, so skip the update check.
 module purge
-module load OpenJDK/27.0.1.1
-NEXTFLOW="$HOME/tools/nextflow-j27"
+export NXF_JAVA_HOME="$(echo "$HOME"/tools/jdk-21*)"
+export PATH="/shared/EL9/explorer/nextflow/25.04.6/bin:$PATH"
+export NXF_DISABLE_CHECK_LATEST=true
+export NXF_OFFLINE=true
 
-"$NEXTFLOW" run main.nf \
+nextflow run main.nf \
     -profile apptainer,slurm \
     --samplesheet colorectal.csv \
     --transcripts "/scratch/$USER/cancer-rnaseq/ref/gencode.v50.transcripts.fa.gz" \
