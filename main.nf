@@ -6,6 +6,7 @@ include { SALMON_QUANT } from './modules/salmon_quant.nf'
 include { MULTIQC } from './modules/multiqc.nf'
 include { TXIMPORT } from './modules/tximport.nf'
 include { DESEQ2 } from './modules/deseq2.nf'
+include { ENRICHMENT } from './modules/enrichment.nf'
 
 workflow {
     // Read the sample sheet and make one item per sample: (sample_name, [fastq_1, fastq_2])
@@ -38,4 +39,6 @@ MULTIQC(multiqc_ch)
 )
 
     DESEQ2(TXIMPORT.out.txi, TXIMPORT.out.coldata, TXIMPORT.out.gene_names)
+
+    ENRICHMENT(DESEQ2.out.results, file(params.gmt))
 }
