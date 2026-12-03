@@ -40,7 +40,7 @@ write.csv(counts(dds, normalized = TRUE), "normalized_counts.csv")
 # PCA: do tumors and normals separate?
 vsd <- vst(dds, blind = FALSE)
 png("pca.png", width = 900, height = 700, res = 120)
-print(plotPCA(vsd, intergroup = "condition"))
+print(plotPCA(vsd, intgroup = "condition"))
 dev.off()
 
 # Volcano plot
