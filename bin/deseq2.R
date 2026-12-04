@@ -38,7 +38,8 @@ write.csv(res_df, "deseq2_results.csv", row.names = FALSE)
 write.csv(counts(dds, normalized = TRUE), "normalized_counts.csv")
 
 # PCA: do tumors and normals separate?
-vsd <- vst(dds, blind = FALSE)
+# vst() needs at least 1000 genes; tiny datasets (like the test profile) use the slower equivalent
+vsd <- if (nrow(dds) >= 1000) vst(dds, blind = FALSE) else varianceStabilizingTransformation(dds, blind = FALSE)
 png("pca.png", width = 900, height = 700, res = 120)
 print(plotPCA(vsd, intgroup = "condition"))
 dev.off()
@@ -88,6 +89,12 @@ up   <- head(sig[sig$log2FoldChange > 0, ], n_each)
 down <- head(sig[sig$log2FoldChange < 0, ], n_each)
 top  <- rbind(up[order(-up$log2FoldChange), ], down[order(-down$log2FoldChange), ])
 
+if (nrow(top) == 0) {
+  cat("no significant genes: writing an empty heatmap\n")
+  png("heatmap.png", width = 900, height = 300, res = 120)
+  plot.new(); text(0.5, 0.5, "No genes with padj < 0.05 and |log2FC| > 1")
+  dev.off()
+} else {
 mat <- assay(vsd)[top$GENEID, , drop = FALSE]
 rownames(mat) <- make.unique(label_of(top))
 z <- t(scale(t(mat)))                        # z-score each gene across samples
@@ -110,3 +117,4 @@ p_heat <- ggplot(long, aes(patient, gene, fill = z)) +
   theme_minimal() +
   theme(panel.grid = element_blank(), axis.text.x = element_text(angle = 45, hjust = 1))
 ggsave("heatmap.png", p_heat, width = 9, height = 9, dpi = 130)
+}

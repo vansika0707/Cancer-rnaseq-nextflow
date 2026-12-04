@@ -9,12 +9,17 @@ include { DESEQ2 } from './modules/deseq2.nf'
 include { ENRICHMENT } from './modules/enrichment.nf'
 
 workflow {
+    // FASTQ paths in the sample sheet may be absolute (/..., or a URL) or relative.
+    // A relative path is taken relative to the sample sheet's own folder.
+    def sheet   = file(params.samplesheet)
+    def to_file = { String p -> (p.startsWith('/') || p.contains('://')) ? file(p) : sheet.parent.resolve(p) }
+
     // Read the sample sheet and make one item per sample: (sample_name, [fastq_1, fastq_2])
     samples_ch = Channel
         .fromPath(params.samplesheet)
         .splitCsv(header: true)
         .map { row ->
-            tuple(row.sample, [file(row.fastq_1), file(row.fastq_2)])
+            tuple(row.sample, [to_file(row.fastq_1), to_file(row.fastq_2)])
         }
 
     FASTQC(samples_ch)

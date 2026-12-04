@@ -16,6 +16,8 @@ data/index/
 *.fq.gz
 *.bam
 *.sf
+# ...except the tiny synthetic test reads, which must be committed
+!tests/data/*.fastq.gz
 
 # Zip archives (figures are committed unzipped in docs/)
 *.zip

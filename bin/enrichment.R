@@ -23,7 +23,8 @@ cat("genes ranked:", length(ranks), "\n")
 # 2. Run GSEA
 set.seed(42)
 gsea <- GSEA(ranks, TERM2GENE = gmt, pvalueCutoff = 0.05, eps = 0, verbose = FALSE)
-tab  <- as.data.frame(gsea)
+# GSEA() returns NULL when no gene set can be tested (can happen with tiny inputs)
+tab  <- if (is.null(gsea)) data.frame() else as.data.frame(gsea)
 cat("significant pathways (padj < 0.05):", nrow(tab), "\n")
 
 # 3. Save the table, then the dot plot (skipped if nothing was significant)

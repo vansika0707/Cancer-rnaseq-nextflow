@@ -1,0 +1,7 @@
+sample,patient,condition,fastq_1,fastq_2
+P1_normal,P1,normal,data/P1_normal_R1.fastq.gz,data/P1_normal_R2.fastq.gz
+P1_tumor,P1,tumor,data/P1_tumor_R1.fastq.gz,data/P1_tumor_R2.fastq.gz
+P2_normal,P2,normal,data/P2_normal_R1.fastq.gz,data/P2_normal_R2.fastq.gz
+P2_tumor,P2,tumor,data/P2_tumor_R1.fastq.gz,data/P2_tumor_R2.fastq.gz
+P3_normal,P3,normal,data/P3_normal_R1.fastq.gz,data/P3_normal_R2.fastq.gz
+P3_tumor,P3,tumor,data/P3_tumor_R1.fastq.gz,data/P3_tumor_R2.fastq.gz

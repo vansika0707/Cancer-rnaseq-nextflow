@@ -6,20 +6,7 @@ A reproducible, containerized RNA-seq pipeline that compares **colorectal tumor 
 
 ---
 
-## The short version (for non-specialists)
-
-- **The question:** which genes switch on or off when a normal colon cell becomes a tumor cell?
-- **The data:** public RNA-seq from 6 patients, each with a normal and a tumor sample (12 samples; GEO dataset [GSE50760](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE50760)). RNA-seq measures how active every gene is in a tissue sample.
-- **The answer:**
-  - **1,224 genes** differ clearly between tumor and normal: **429 are higher in tumor** and **795 are higher in normal**.
-  - Genes of **mature colon-lining cells** (BEST4, OTOP2, CA7, ANPEP) are **lower in tumors**. Tumor cells stop maturing.
-  - Genes of **growth and cell division** (ASCL2, ETV4, CLDN1, MYC and E2F targets) are **higher in tumors**. Tumor cells keep dividing.
-  - At the level of whole pathways, **cell division and growth** are up in tumors, and **normal colon metabolism** (fat and bile-acid handling, oxidative energy production) is down.
-- **Why this is reassuring:** none of this was told to the pipeline. It recovers known colorectal cancer biology on its own, which is a good sign that the pipeline works.
-
----
-
-## Some biology, in plain language
+## Some biology
 
 The lining of the colon is renewed every few days. It is built from small pits called **crypts**:
 stem cells at the bottom divide, their daughters move up and **mature** into specialized cells that absorb water and make mucus, and the oldest cells are shed at the top.
@@ -38,7 +25,7 @@ All figures below come from this pipeline run on the colorectal data. Thresholds
 
 ![Volcano plot](docs/figures/volcano.png)
 
-*How to read it:* each dot is a gene. Left to right shows how much higher it is in normal (left) or tumor (right). Bottom to top shows how statistically reliable the difference is. Blue dots are higher in normal, red dots are higher in tumor.
+Each dot is a gene. Left to right shows how much higher it is in normal (left) or tumor (right). Bottom to top shows how statistically reliable the difference is. Blue dots are higher in normal, red dots are higher in tumor.
 
 *What it shows:* **429 genes higher in tumor, 795 higher in normal.** The strongest genes on the normal side are BEST4, OTOP2 and CA7 (mature colon-lining markers). On the tumor side they are ETV4, ASCL2, CLDN1, CST1 and KRT80 (growth- and Wnt-related genes).
 
@@ -46,7 +33,7 @@ All figures below come from this pipeline run on the colorectal data. Thresholds
 
 ![PCA plot](docs/figures/pca.png)
 
-*How to read it:* each dot is one sample, and samples that are closer together have more similar gene activity overall.
+Each dot is one sample, and samples that are closer together have more similar gene activity overall.
 
 *What it shows:* **normal samples cluster together, while tumors are spread out and separate only partly.** Two tumors sit among the normals. Tumors differ from each other, and each sample contains a different share of cancer cells, so this is expected. Separation is clear but not perfect.
 
@@ -54,7 +41,7 @@ All figures below come from this pipeline run on the colorectal data. Thresholds
 
 ![Heatmap](docs/figures/heatmap.png)
 
-*How to read it:* each row is a gene, each column a sample, with normal on the left and tumor on the right and the same patients in the same order. Red means a gene is higher in that sample than that gene's average, blue means lower. The upper half shows the top genes that are higher in tumor, the lower half the top genes higher in normal.
+Each row is a gene, each column a sample, with normal on the left and tumor on the right and the same patients in the same order. Red means a gene is higher in that sample than that gene's average, blue means lower. The upper half shows the top genes that are higher in tumor, the lower half the top genes higher in normal.
 
 *What it shows:* the expected mirror pattern. The upper block is blue in normals and red in tumors, and the lower block is the reverse. Two tumors (AMC17 and AMC8) show a weaker signal, matching the PCA.
 
@@ -66,7 +53,7 @@ Pathway analysis (GSEA with the MSigDB Hallmark collection) asks whether whole g
 
 ![GSEA dot plot](docs/figures/gsea_dotplot.png)
 
-*How to read it:* each row is a pathway. The left panel ("activated") lists pathways higher in tumor, and the right panel ("suppressed") lists pathways higher in normal. Dot size is the number of genes driving the result, and color shows significance (red = most significant). The horizontal position is the fraction of the pathway's genes that drive the result, so it does not rank pathways by significance. The table below does.
+Each row is a pathway. The left panel ("activated") lists pathways higher in tumor, and the right panel ("suppressed") lists pathways higher in normal. Dot size is the number of genes driving the result, and color shows significance (red = most significant). The horizontal position is the fraction of the pathway's genes that drive the result, so it does not rank pathways by significance. The table below does.
 
 | Direction in tumor | Pathways (strongest first) | What it means |
 |---|---|---|
@@ -86,13 +73,13 @@ The Hallmark **Wnt/β-catenin** gene set was **not** significant here. Wnt acts 
 
 ## Conclusions
 
-1. **The pipeline works.** It recovers well-known colorectal cancer biology without being told what to look for.
+1. The pipeline works and recovers well-known colorectal cancer biology without being told what to look for.
 2. **Tumors lose normal colon identity.** Genes of mature colon-lining cells are lower in tumors.
 3. **Tumors switch on growth.** Cell-division, MYC and mTORC1 programs are higher, consistent with the Wnt/APC-driven growth that underlies most colorectal cancers.
 4. **Tumors change how they get energy**, with more glycolysis and less oxidative metabolism.
 5. **Tumors vary.** Some tumor samples look much more cancer-like than others.
 
-## Limitations (please read)
+## Limitations
 
 - **Subsampled data.** To keep the project small, only the first 20 million read pairs of each sample were used. These are the first reads in each file, not a random sample.
 - **Small study.** 6 patients (12 samples), so statistical power is limited. Results here are exploratory.
@@ -118,13 +105,6 @@ FASTQ reads
    └─ clusterProfiler   gene-set enrichment (GSEA) on the MSigDB Hallmark gene sets
 ```
 
-**Design choices**
-
-- **Nextflow (DSL2)** runs each step as a module and resumes cleanly with `-resume`.
-- **Every step runs in a pinned BioContainers image**, so results are reproducible. Images are pulled by Apptainer on the HPC and work with Docker elsewhere.
-- **Paired design.** Each patient provides both a tumor and a normal sample, so DESeq2 compares within patients (`~ patient + condition`), which removes patient-to-patient differences.
-- **Gene filter.** Genes need at least 10 reads in at least 3 samples to be tested.
-
 ## Repository layout
 
 ```
@@ -137,6 +117,7 @@ bin/                    R scripts (tximport.R, deseq2.R, enrichment.R), download
 data/                   run accessions for the dataset, MSigDB Hallmark gene sets
 colorectal.csv          sample sheet (sample, patient, condition, fastq_1, fastq_2)
 multiQC/                MultiQC report from the colorectal run
+tests/                  synthetic test data, its generator, and a result checker
 docs/                   figures and the pathway table shown above
 ```
 
@@ -168,7 +149,26 @@ nextflow run main.nf \
 
 Use `-profile docker` instead of `apptainer,slurm` on a machine with Docker.
 
-> **Planned:** a one-command `-profile test` with a tiny dataset, and the same pipeline on lung adenocarcinoma to compare shared and cancer-specific pathways.
+> **Planned:** the same pipeline on lung adenocarcinoma, to compare shared and cancer-specific pathways.
+
+## Try it in a few minutes: the test profile
+
+The repository includes a tiny **synthetic** dataset (about 3 MB, no downloads needed), so anyone can check that the pipeline works with one command:
+
+```bash
+nextflow run . -profile test,docker        # a machine with Docker
+nextflow run . -profile test,apptainer     # an HPC without Docker
+```
+
+Then check that it found the expected answer:
+
+```bash
+bash tests/check_test_results.sh results_test
+```
+
+**What the test data is:** 3 patients, each with a normal and a tumor sample (6 samples, 12,000 read pairs each), and a fake 300-gene reference built with real MSigDB gene symbols. By construction, 100 E2F-target genes are higher in tumor, 100 oxidative-phosphorylation genes are lower, and 100 genes are unchanged. A passing check means the pipeline ran end to end and recovered those known directions (it does not say anything about real biology). The files are made by [`tests/make_test_data.py`](tests/make_test_data.py) with a fixed seed, and `tests/data/truth.tsv` lists the true effect for every gene.
+
+On a SLURM cluster, `sbatch bin/run_test.sbatch` runs the same test.
 
 ## Outputs
 
