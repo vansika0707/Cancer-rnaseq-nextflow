@@ -43,9 +43,70 @@ png("pca.png", width = 900, height = 700, res = 120)
 print(plotPCA(vsd, intgroup = "condition"))
 dev.off()
 
-# Volcano plot
-png("volcano.png", width = 900, height = 700, res = 120)
-plot(res_df$log2FoldChange, -log10(res_df$padj), pch = 20, col = rgb(0, 0, 0, 0.3),
-     xlab = "log2 fold change (tumor vs normal)", ylab = "-log10 adjusted p-value")
-abline(h = -log10(0.05), v = c(-1, 1), lty = 2, col = "red")
-dev.off()
+# ---- Plots that show which genes belong to normal and which to tumor ----
+library(ggplot2)
+
+# Show the gene symbol when we have one, otherwise the Ensembl ID
+label_of <- function(df) ifelse(is.na(df$SYMBOL) | df$SYMBOL == "", df$GENEID, df$SYMBOL)
+
+# Genes that are clearly different: adjusted p < 0.05 and at least a 2-fold change
+sig <- res_df[!is.na(res_df$padj) & res_df$padj < 0.05 & abs(res_df$log2FoldChange) > 1, ]
+cat("significant genes (padj < 0.05, |log2FC| > 1):", nrow(sig),
+    " | higher in tumor:", sum(sig$log2FoldChange > 0),
+    " | higher in normal:", sum(sig$log2FoldChange < 0), "\n")
+
+# Volcano plot: each dot is a gene; the most significant genes on each side are named
+vol <- res_df[!is.na(res_df$padj), ]        # res_df is already ordered by padj
+vol$name   <- label_of(vol)
+vol$status <- "Not significant"
+vol$status[vol$padj < 0.05 & vol$log2FoldChange >  1] <- "Higher in tumor"
+vol$status[vol$padj < 0.05 & vol$log2FoldChange < -1] <- "Higher in normal"
+vol$status <- factor(vol$status, levels = c("Higher in normal", "Not significant", "Higher in tumor"))
+labelled <- rbind(head(vol[vol$status == "Higher in tumor", ], 10),
+                  head(vol[vol$status == "Higher in normal", ], 10))
+
+p_vol <- ggplot(vol, aes(log2FoldChange, -log10(pmax(padj, 1e-300)), colour = status)) +
+  geom_point(alpha = 0.5, size = 1.3) +
+  geom_hline(yintercept = -log10(0.05), linetype = "dashed", colour = "grey40") +
+  geom_vline(xintercept = c(-1, 1), linetype = "dashed", colour = "grey40") +
+  geom_text(data = labelled, aes(label = name), size = 3, vjust = -0.6,
+            check_overlap = TRUE, show.legend = FALSE) +
+  scale_colour_manual(values = c("Higher in normal" = "#2c6fbb",
+                                 "Not significant"  = "grey70",
+                                 "Higher in tumor"  = "#c0392b"), name = NULL) +
+  labs(title = "Tumor vs normal: differentially expressed genes",
+       subtitle = paste0(sum(sig$log2FoldChange > 0), " genes higher in tumor, ",
+                         sum(sig$log2FoldChange < 0), " higher in normal"),
+       x = "log2 fold change (tumor vs normal)", y = "-log10 adjusted p-value") +
+  theme_bw()
+ggsave("volcano.png", p_vol, width = 9, height = 7, dpi = 130)
+
+# Heatmap: top 15 genes higher in tumor + top 15 higher in normal (by significance).
+# Colour = expression of that gene relative to its own average (red high, blue low).
+n_each <- 15
+up   <- head(sig[sig$log2FoldChange > 0, ], n_each)
+down <- head(sig[sig$log2FoldChange < 0, ], n_each)
+top  <- rbind(up[order(-up$log2FoldChange), ], down[order(-down$log2FoldChange), ])
+
+mat <- assay(vsd)[top$GENEID, , drop = FALSE]
+rownames(mat) <- make.unique(label_of(top))
+z <- t(scale(t(mat)))                        # z-score each gene across samples
+
+long <- data.frame(gene   = rep(rownames(z), times = ncol(z)),
+                   sample = rep(colnames(z), each  = nrow(z)),
+                   z      = as.vector(z),
+                   stringsAsFactors = FALSE)
+long <- merge(long, coldata[, c("sample", "patient", "condition")], by = "sample")
+long$gene <- factor(long$gene, levels = rev(rownames(z)))   # tumor-up genes on top
+
+p_heat <- ggplot(long, aes(patient, gene, fill = z)) +
+  geom_tile(colour = "white") +
+  facet_grid(. ~ condition, scales = "free_x", space = "free_x") +
+  scale_fill_gradient2(low = "#2c6fbb", mid = "white", high = "#c0392b",
+                       limits = c(-2.5, 2.5), oob = scales::squish,
+                       name = "Relative\nexpression") +
+  labs(title = "Top genes: higher in tumor (upper half) vs higher in normal (lower half)",
+       x = "Patient", y = NULL) +
+  theme_minimal() +
+  theme(panel.grid = element_blank(), axis.text.x = element_text(angle = 45, hjust = 1))
+ggsave("heatmap.png", p_heat, width = 9, height = 9, dpi = 130)

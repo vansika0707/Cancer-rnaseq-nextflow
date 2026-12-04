@@ -13,6 +13,7 @@ process DESEQ2 {
     path "normalized_counts.csv", emit: normalized
     path "pca.png",               emit: pca
     path "volcano.png",           emit: volcano
+    path "heatmap.png",           emit: heatmap
 
     script:
     """
