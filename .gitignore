@@ -17,6 +17,9 @@ data/index/
 *.bam
 *.sf
 
+# Zip archives (figures are committed unzipped in docs/)
+*.zip
+
 # Apptainer/Singularity image cache
 singularity_cache/
 apptainer_cache/
